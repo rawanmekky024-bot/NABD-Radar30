@@ -113,7 +113,8 @@ model_bundle = load_saved_model()
 
 # Header Section
 st.markdown('<div class="main-header"><span class="brand-nabd">NABD</span> | <span class="brand-radar">Radar30</span>: 30-Day Hospital Readmission Risk</div>', unsafe_allow_html=True)
-st.markdown('<div class="sub-header">Decision Support System for Identifying Diabetic Patients at Risk of 30-Day Hospital Readmission</div>', unsafe_allow_html=True)
+st.markdown('<div class="sub-header">Prototype for Identifying Diabetic Patients at Risk of 30-Day Hospital Readmission</div>', unsafe_allow_html=True)
+st.markdown('<div class="disclaimer-box"><b>Academic prototype - graduation project.</b> For education and demonstration only. Not a medical device, not for clinical use, and not medical advice. Do not enter real patient data; the preset profiles are synthetic demo cases.</div>', unsafe_allow_html=True)
 
 
 if model_bundle is None:
@@ -129,7 +130,7 @@ metrics = model_bundle.get("metrics", {})
 with st.sidebar:
     st.title("Model Configuration")
     st.markdown(f"**Model:** `{model_name}`")
-    st.markdown(f"**Selected Operating Threshold:** `{selected_threshold:.2f}`")
+    st.markdown(f"**Operating Threshold:** `{selected_threshold*100:.0f}%`")
     
     st.markdown("---")
     st.subheader("Sample Clinical Profiles")
@@ -242,8 +243,10 @@ with tab1:
         discharge_groups_list = ["Home", "Home health", "Nursing/rehab facility", "Other hospital/institution", "Left AMA", "Other/Unknown"]
         discharge_group = st.selectbox("Discharge Destination Group", discharge_groups_list, index=discharge_groups_list.index(default_discharge) if default_discharge in discharge_groups_list else 0)
         payer_code = st.selectbox("Payer / Insurance Code", ["MC", "MD", "HM", "UN", "BC", "SP", "CP", "SI", "DM", "CM", "PO", "WC", "Unknown"], index=0 if default_payer not in ["MC", "MD", "HM", "UN", "BC", "SP", "CP", "SI", "DM", "CM", "PO", "WC", "Unknown"] else ["MC", "MD", "HM", "UN", "BC", "SP", "CP", "SI", "DM", "CM", "PO", "WC", "Unknown"].index(default_payer))
+        st.caption("Payer codes as recorded in the source dataset (MC = Medicaid, MD = Medicare, SP = Self-Pay).")
         specialties = ["InternalMedicine", "Emergency/Trauma", "Family/GeneralPractice", "Cardiology", "Surgery-General", "Nephrology", "Orthopedics", "Unknown", "Other"]
-        medical_specialty = st.selectbox("Attending Physician Specialty", specialties, index=specialties.index(default_specialty) if default_specialty in specialties else 0)
+        spec_fmt = lambda s: s.replace("InternalMedicine", "Internal Medicine").replace("Family/GeneralPractice", "Family / General Practice").replace("Emergency/Trauma", "Emergency / Trauma").replace("Surgery-General", "Surgery - General")
+        medical_specialty = st.selectbox("Attending Physician Specialty", specialties, index=specialties.index(default_specialty) if default_specialty in specialties else 0, format_func=spec_fmt)
 
 with tab2:
     col4, col5 = st.columns(2)
@@ -255,9 +258,9 @@ with tab2:
         number_diagnoses = st.number_input("Number of Recorded Diagnoses", 1, 16, default_diag_num)
     with col5:
         diag_categories = ["Circulatory", "Diabetes", "Respiratory", "Digestive", "Injury", "Genitourinary", "Musculoskeletal", "Neoplasms", "Other", "Unknown"]
-        diag_1_group = st.selectbox("Primary Diagnosis Group (diag_1)", diag_categories, index=diag_categories.index(default_d1) if default_d1 in diag_categories else 0)
-        diag_2_group = st.selectbox("Secondary Diagnosis Group (diag_2)", diag_categories, index=diag_categories.index(default_d2) if default_d2 in diag_categories else 0)
-        diag_3_group = st.selectbox("Tertiary Diagnosis Group (diag_3)", diag_categories, index=diag_categories.index(default_d3) if default_d3 in diag_categories else 0)
+        diag_1_group = st.selectbox("Primary Diagnosis Group", diag_categories, index=diag_categories.index(default_d1) if default_d1 in diag_categories else 0)
+        diag_2_group = st.selectbox("Secondary Diagnosis Group", diag_categories, index=diag_categories.index(default_d2) if default_d2 in diag_categories else 0)
+        diag_3_group = st.selectbox("Additional Diagnosis Group", diag_categories, index=diag_categories.index(default_d3) if default_d3 in diag_categories else 0)
 
 with tab3:
     col6, col7 = st.columns(2)
@@ -331,7 +334,7 @@ input_df = pd.DataFrame([input_dict])
 
 st.markdown("---")
 
-col_btn, _ = st.columns([1, 3])
+col_btn, _ = st.columns([2, 3])
 with col_btn:
     predict_clicked = st.button(" Predict 30-Day Readmission Risk", use_container_width=True, type="primary")
 
@@ -355,7 +358,7 @@ if predict_clicked:
                     Prediction:<br>Higher risk of 30-day readmission
                 </p>
                 <p style="font-size: 0.95rem; color: #EAF5FF; margin-bottom: 0;">
-                    <em>Clinical recommendation:</em> Flag for proactive transition-of-care protocol (rapid follow-up within 7 days, medication reconciliation, home health support).
+                    <em>Illustrative care pathway (demo only):</em> Flag for transition-of-care follow-up (early follow-up visit, medication reconciliation, home support).
                 </p>
             </div>
             """, unsafe_allow_html=True)
@@ -369,7 +372,7 @@ if predict_clicked:
                     Prediction:<br>Lower risk of 30-day readmission
                 </p>
                 <p style="font-size: 0.95rem; color: #EAF5FF; margin-bottom: 0;">
-                    <em>Clinical recommendation:</em> Standard discharge pathway with routine diabetes self-management education.
+                    <em>Illustrative care pathway (demo only):</em> Standard discharge with routine diabetes self-management education.
                 </p>
             </div>
             """, unsafe_allow_html=True)
@@ -379,9 +382,11 @@ if predict_clicked:
         st.markdown("**Risk Score Meter**")
         st.progress(readmit_prob)
         st.caption(f"Estimated Probability: **{readmit_prob*100:.2f}%**")
-        st.caption(f"Operating Threshold: **{selected_threshold*100:.2f}%**")
-        
-        st.markdown("**Contributing Clinical Factors:**")
+        st.caption(f"Operating Threshold: **{selected_threshold*100:.0f}%**")
+        st.caption(f"The threshold is tuned to {selected_threshold*100:.0f}% (not 50%) to catch more at-risk patients, so scores just below it still count as lower risk.")
+        st.caption("Score is the raw model output (predict_proba), shown without probability calibration; read it as a risk score, not an exact probability.")
+
+        st.markdown("**Rule-Based Clinical Flags** (input review, not a model explanation):")
         factors = []
         if number_inpatient > 0:
             factors.append(f"• Prior Inpatient Admissions: **{number_inpatient}**")
@@ -396,3 +401,5 @@ if predict_clicked:
         if not factors:
             factors.append("• No high-risk utilization flags observed.")
         st.markdown("\n".join(factors))
+
+    st.caption("Demo output for illustration only. Not clinical advice.")
